@@ -1,9 +1,18 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="Notatnik.MainWindow"
-        Title="Notatnik">
-    Welcome to Avalonia!
+        Title="Notatnik"
+        Width="700" Height="500">
+    <Grid Margin="16" ColumnDefinitions="220,*" RowDefinitions="Auto,Auto,*,Auto">
+        <TextBlock Grid.Column="0" Grid.Row="0" Text="Zapisane notatki" FontWeight="Bold" Margin="0,0,12,8"/>
+        <ListBox x:Name="NotesListBox" Grid.Column="0" Grid.Row="1" Grid.RowSpan="3" Margin="0,0,12,0"
+                 SelectionChanged="NotesListBox_SelectionChanged"/>
+
+        <TextBox x:Name="TitleTextBox" Grid.Column="1" Grid.Row="0" Watermark="Tytuł notatki" Margin="0,0,0,8"/>
+        <TextBox x:Name="ContentTextBox" Grid.Column="1" Grid.Row="2" Watermark="Treść notatki..."
+                 AcceptsReturn="True" TextWrapping="Wrap" Margin="0,0,0,8"/>
+
+        <Button x:Name="SaveButton" Grid.Column="1" Grid.Row="3" Content="Zapisz"
+                HorizontalAlignment="Right" Click="SaveButton_Click"/>
+    </Grid>
 </Window>

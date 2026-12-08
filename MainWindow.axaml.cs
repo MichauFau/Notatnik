@@ -90,16 +90,24 @@ public partial class MainWindow : Window
         var header = $"{timestamp} — {title}";
         var newEntry = $"## {header}{Environment.NewLine}{content}";
 
-        var existing = File.Exists(NotesFilePath) ? File.ReadAllText(NotesFilePath, Encoding.UTF8).Trim() : string.Empty;
-        var updated = string.IsNullOrEmpty(existing)
-            ? newEntry + Environment.NewLine
-            : newEntry + Environment.NewLine + Environment.NewLine + existing + Environment.NewLine;
+        try
+        {
+            var existing = File.Exists(NotesFilePath) ? File.ReadAllText(NotesFilePath, Encoding.UTF8).Trim() : string.Empty;
+            var updated = string.IsNullOrEmpty(existing)
+                ? newEntry + Environment.NewLine
+                : newEntry + Environment.NewLine + Environment.NewLine + existing + Environment.NewLine;
 
-        File.WriteAllText(NotesFilePath, updated, new UTF8Encoding(false));
+            File.WriteAllText(NotesFilePath, updated, new UTF8Encoding(false));
 
-        TitleTextBox.Text = string.Empty;
-        ContentTextBox.Text = string.Empty;
-        LoadNotes();
+            StatusTextBlock.Text = string.Empty;
+            TitleTextBox.Text = string.Empty;
+            ContentTextBox.Text = string.Empty;
+            LoadNotes();
+        }
+        catch (Exception ex)
+        {
+            StatusTextBlock.Text = $"Nie udało się zapisać notatki: {ex.Message}";
+        }
     }
 
     private void NotesListBox_SelectionChanged(object? sender, SelectionChangedEventArgs e)

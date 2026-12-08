@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.Json;
+using System.Text;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 
@@ -9,16 +9,16 @@ namespace Notatnik;
 
 public class NoteItem
 {
+    public string Header { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public string Content { get; set; } = string.Empty;
-    public DateTime CreatedAt { get; set; }
 
-    public override string ToString() => $"{CreatedAt:yyyy-MM-dd HH:mm} - {Title}";
+    public override string ToString() => Header;
 }
 
 public partial class MainWindow : Window
 {
-    private const string NotesFilePath = "notes.json";
+    private const string NotesFilePath = "notatki.md";
     private List<NoteItem> _notes = new();
 
     public MainWindow()
@@ -29,10 +29,31 @@ public partial class MainWindow : Window
 
     private void LoadNotes()
     {
-        if (File.Exists(NotesFilePath))
+        _notes.Clear();
+        if (!File.Exists(NotesFilePath))
         {
-            var json = File.ReadAllText(NotesFilePath);
-            _notes = JsonSerializer.Deserialize<List<NoteItem>>(json) ?? new();
+            RefreshList();
+            return;
+        }
+
+        var text = File.ReadAllText(NotesFilePath, Encoding.UTF8);
+        var blocks = text.Split(new[] { "\r\n\r\n", "\n\n" }, StringSplitOptions.RemoveEmptyEntries);
+        foreach (var block in blocks)
+        {
+            var lines = block.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+            if (lines.Length == 0) continue;
+
+            var header = lines[0].TrimStart('#', ' ');
+            var parts = header.Split(" — ", 2, StringSplitOptions.None);
+            var title = parts.Length == 2 ? parts[1] : header;
+            var content = lines.Length > 1 ? string.Join(Environment.NewLine, lines, 1, lines.Length - 1) : string.Empty;
+
+            _notes.Add(new NoteItem
+            {
+                Header = header,
+                Title = title,
+                Content = content
+            });
         }
         RefreshList();
     }
@@ -46,23 +67,24 @@ public partial class MainWindow : Window
     private void SaveButton_Click(object? sender, RoutedEventArgs e)
     {
         var title = TitleTextBox.Text?.Trim() ?? string.Empty;
-        var content = ContentTextBox.Text ?? string.Empty;
+        var content = ContentTextBox.Text?.TrimEnd() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(title) && string.IsNullOrWhiteSpace(content))
             return;
 
-        _notes.Add(new NoteItem
-        {
-            Title = title,
-            Content = content,
-            CreatedAt = DateTime.Now
-        });
+        var timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+        var header = $"{timestamp} — {title}";
+        var newEntry = $"## {header}{Environment.NewLine}{content}";
 
-        var json = JsonSerializer.Serialize(_notes, new JsonSerializerOptions { WriteIndented = true });
-        File.WriteAllText(NotesFilePath, json);
+        var existing = File.Exists(NotesFilePath) ? File.ReadAllText(NotesFilePath, Encoding.UTF8).Trim() : string.Empty;
+        var updated = string.IsNullOrEmpty(existing)
+            ? newEntry + Environment.NewLine
+            : newEntry + Environment.NewLine + Environment.NewLine + existing + Environment.NewLine;
+
+        File.WriteAllText(NotesFilePath, updated, new UTF8Encoding(false));
 
         TitleTextBox.Text = string.Empty;
         ContentTextBox.Text = string.Empty;
-        RefreshList();
+        LoadNotes();
     }
 
     private void NotesListBox_SelectionChanged(object? sender, SelectionChangedEventArgs e)

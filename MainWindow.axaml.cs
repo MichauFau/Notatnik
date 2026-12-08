@@ -36,24 +36,39 @@ public partial class MainWindow : Window
             return;
         }
 
-        var text = File.ReadAllText(NotesFilePath, Encoding.UTF8);
-        var blocks = text.Split(new[] { "\r\n\r\n", "\n\n" }, StringSplitOptions.RemoveEmptyEntries);
-        foreach (var block in blocks)
+        var lines = File.ReadAllLines(NotesFilePath, Encoding.UTF8);
+        NoteItem? current = null;
+        var contentLines = new List<string>();
+
+        foreach (var line in lines)
         {
-            var lines = block.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
-            if (lines.Length == 0) continue;
-
-            var header = lines[0].TrimStart('#', ' ');
-            var parts = header.Split(" — ", 2, StringSplitOptions.None);
-            var title = parts.Length == 2 ? parts[1] : header;
-            var content = lines.Length > 1 ? string.Join(Environment.NewLine, lines, 1, lines.Length - 1) : string.Empty;
-
-            _notes.Add(new NoteItem
+            if (line.StartsWith("## "))
             {
-                Header = header,
-                Title = title,
-                Content = content
-            });
+                if (current != null)
+                {
+                    current.Content = string.Join(Environment.NewLine, contentLines).TrimEnd();
+                    _notes.Add(current);
+                }
+
+                var header = line.Substring(3).Trim();
+                var parts = header.Split(" — ", 2, StringSplitOptions.None);
+                current = new NoteItem
+                {
+                    Header = header,
+                    Title = parts.Length == 2 ? parts[1] : header
+                };
+                contentLines.Clear();
+            }
+            else if (current != null)
+            {
+                contentLines.Add(line);
+            }
+        }
+
+        if (current != null)
+        {
+            current.Content = string.Join(Environment.NewLine, contentLines).TrimEnd();
+            _notes.Add(current);
         }
         RefreshList();
     }
